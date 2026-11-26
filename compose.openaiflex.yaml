@@ -1,0 +1,44 @@
+# OUR SERVICES - the overlay we would ship to the consortium.
+# Joins the existing network open-energy-twin_oet (mock core now, real OET later).
+#
+#   docker compose -f compose.openaiflex.yaml up -d --build          # flex + nilm stub
+#   docker compose -f compose.openaiflex.yaml run --rm producer       # Lane 1: replay data
+#   docker compose -f compose.openaiflex.yaml run --rm tools python tools/request_flex.py 2026-02-01
+
+name: openaiflex
+
+x-svc: &svc
+  build: .
+  networks: [oet]
+  environment: &env
+    KAFKA_BOOTSTRAP: kafka-1:9092   # real OET: 9092 plaintext inside Docker, or 9093 + mTLS
+
+services:
+  flex-household:      # LANE 2 - service consumer
+    <<: *svc
+    command: python services/flex_service.py
+    environment: {<<: *env, SERVICE_NAME: flex-household, HISTORY_DAYS: "14"}
+    restart: unless-stopped
+
+  nilm:                # LANE 2 - private endpoint (stub here)
+    <<: *svc
+    command: python services/nilm_stub.py
+    environment: {<<: *env, SERVICE_NAME: nilm}
+    restart: unless-stopped
+
+  producer:            # LANE 1 - stand-in for a partner app / meter feed
+    <<: *svc
+    command: sh -c "python data/make_synthetic.py && CSV=data/synthetic.csv python services/partner_producer.py"
+    environment: {<<: *env, SERVICE_NAME: partner-producer, SPEEDUP: "0"}
+    profiles: [manual]
+
+  tools:
+    <<: *svc
+    command: python tools/watch.py Forecast.Flex.Envelope
+    environment: {<<: *env, SERVICE_NAME: cli}
+    profiles: [manual]
+
+networks:
+  oet:
+    name: open-energy-twin_oet
+    external: true

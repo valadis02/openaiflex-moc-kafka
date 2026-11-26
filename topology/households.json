@@ -1,0 +1,11 @@
+{
+  "_comment": "Stand-in for the OET Topology plane (Neo4j from CGMES). Real mRIDs come from the CGMES model; behind-the-meter devices are NOT in CGMES, so ratings live here for now.",
+  "households": [
+    {"mrid": "_cn-house-001", "name": "House 1", "submeters": ["ev", "heat_pump"],
+     "rated_kw": {"ev": 7.2, "heat_pump": 3.0}},
+    {"mrid": "_cn-house-002", "name": "House 2", "submeters": ["heat_pump"],
+     "rated_kw": {"heat_pump": 2.5}},
+    {"mrid": "_cn-house-003", "name": "House 3", "submeters": [],
+     "rated_kw": {}}
+  ]
+}

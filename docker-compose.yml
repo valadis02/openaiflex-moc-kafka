@@ -1,0 +1,62 @@
+# MOCK OET CORE - stands in for Fraunhofer's OpenEnergyTwin stack until we get the repo.
+# Only what our services need: Kafka (KRaft, single node) + a measurement service.
+# Names follow the slides: container kafka-1, port 9092 plaintext, network open-energy-twin_oet.
+# When the real OET arrives: stop this file, start theirs, keep compose.openaiflex.yaml.
+
+name: oet-mock
+
+services:
+  kafka-1:
+    image: apache/kafka:3.9.1
+    container_name: kafka-1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9094,HOST://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-1:9092,HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9094
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: 1
+    ports:
+      - "29092:29092"   # from Windows/WSL host: localhost:29092
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+    networks: [oet]
+
+  kafka-init:   # creates the topics once, then exits
+    image: apache/kafka:3.9.1
+    depends_on:
+      kafka-1: {condition: service_healthy}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for t in Measurement.Raw Measurement.Cleaned Measurement.Query Forecast.Flex.Envelope Flex.Household.Request NILM.Request; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka-1:9092 --create --if-not-exists --topic $$t --partitions 1 --replication-factor 1
+        done
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka-1:9092 --list
+    networks: [oet]
+
+  measurement-service:   # mock of the OET measurement data service (TimescaleDB -> SQLite)
+    build: .
+    command: python services/measurement_service.py
+    environment: {SERVICE_NAME: oet-measurement-service, DB_PATH: /data/measurements.sqlite}
+    volumes: [meas-data:/data]
+    depends_on:
+      kafka-init: {condition: service_completed_successfully}
+    networks: [oet]
+
+volumes:
+  meas-data:
+
+networks:
+  oet:
+    name: open-energy-twin_oet
