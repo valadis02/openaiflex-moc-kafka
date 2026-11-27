@@ -15,7 +15,7 @@ from common.bus import MemoryBus  # noqa: E402
 from common.schemas import FLEX_ENVELOPE, FLEX_REQUEST, MEAS_CLEANED  # noqa: E402
 from services import flex_service, measurement_service, nilm_stub, partner_producer  # noqa: E402
 
-DAY = "2026-02-01"
+DAY = "2026-03-01"
 
 
 async def main():
@@ -49,6 +49,7 @@ async def main():
 
     h1, h2, h3 = (results[m] for m in ["_cn-house-001", "_cn-house-002", "_cn-house-003"])
     assert h1["devices"] == ["ev", "heat_pump"] and max(r["up_kw"] for r in h1["rows"]) > 1
+    assert set(h1["per_device"]) == {"ev", "heat_pump"} and h1["per_device"]["ev"]["energy_kwh"] > 0
     assert h2["devices"] == ["heat_pump"]
     assert h3["devices"] == [] and "NILM" in h3["note"] and max(r["down_kw"] for r in h3["rows"]) == 0
     bad = await client.request(FLEX_REQUEST, {"mrid": "_nope", "day": DAY}, timeout=5)
@@ -59,7 +60,7 @@ async def main():
     print(f"OK: {n} samples through Raw->Cleaned, 3 envelopes published, NILM fallback and unknown mRID handled")
     for mrid, r in results.items():
         peak = max(r["rows"], key=lambda x: x["down_kw"])
-        print(f"  {mrid}: devices={r['devices']} peak down {peak['down_kw']:.2f} kW at {peak['ts'][11:16]}, "
+        print(f"  {mrid}: devices={r['devices']} per_device={r.get('per_device')}\n     peak down {peak['down_kw']:.2f} kW at {peak['ts'][11:16]}, "
               f"max up {max(x['up_kw'] for x in r['rows']):.2f} kW")
 
 

@@ -5,5 +5,6 @@ COPY common ./common
 COPY services ./services
 COPY tools ./tools
 COPY topology ./topology
+COPY hhflex ./hhflex
 COPY data/make_synthetic.py ./data/make_synthetic.py
 ENV PYTHONUNBUFFERED=1 KAFKA_BOOTSTRAP=kafka-1:9092

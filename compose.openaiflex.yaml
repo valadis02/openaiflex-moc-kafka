@@ -3,7 +3,7 @@
 #
 #   docker compose -f compose.openaiflex.yaml up -d --build          # flex + nilm stub
 #   docker compose -f compose.openaiflex.yaml run --rm producer       # Lane 1: replay data
-#   docker compose -f compose.openaiflex.yaml run --rm tools python tools/request_flex.py 2026-02-01
+#   docker compose -f compose.openaiflex.yaml run --rm tools python tools/request_flex.py 2026-03-01
 
 name: openaiflex
 

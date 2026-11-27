@@ -31,7 +31,7 @@ Flex.Household.Request ─▶ [flex-household] ──▶ Forecast.Flex.Envelope 
 | Device (behind-the-meter) ids | household mRID + `device` field | not in CGMES | **ask FIT** |
 | `Forecast.Flex.Envelope`, `Flex.Household.Request`, `NILM.Request` | ours | — | to agree with FIT |
 | mTLS on 9093, cert registration | not used | required for production | later |
-| Envelope method | **placeholder** (hourly mean profile) | — | replaced by task 2 |
+| Envelope method | hhflex v0.2, vendored in `hhflex/` from github.com/valadis02/household-flexibility | — | real method; no weather feed in the mock yet, so AC/heat pumps use the non-weather forecasters |
 
 All topic names and message fields are in `common/schemas.py`, so adapting to FIT's
 schemas is a change in one file.
@@ -48,17 +48,18 @@ docker compose ps              # kafka-1 healthy, kafka-init exited 0, measureme
 # 2. our services (overlay, joins open-energy-twin_oet)
 docker compose -f compose.openaiflex.yaml up -d --build
 
-# 3. Lane 1: replay 28 days of synthetic data (3 houses) into Measurement.Raw
+# 3. Lane 1: replay 60 days of synthetic data (3 houses) into Measurement.Raw
 docker compose -f compose.openaiflex.yaml run --rm producer
 
 # 4. ask for day-ahead envelopes
-docker compose -f compose.openaiflex.yaml run --rm tools python tools/request_flex.py 2026-02-01
+docker compose -f compose.openaiflex.yaml run --rm tools python tools/request_flex.py 2026-03-01
 
 # optional: watch a topic
 docker compose -f compose.openaiflex.yaml run --rm tools python tools/watch.py Forecast.Flex.Envelope
 ```
 
-Expected: House 1 (EV + heat pump submeters) and House 2 (heat pump) get an envelope;
+Expected: House 1 (EV + heat pump submeters) and House 2 (heat pump) get an envelope, with
+expected daily energy, rated power and window per device;
 House 3 (main meter only) gets an empty one with a note that NILM was asked and is unavailable.
 
 Stop: `docker compose -f compose.openaiflex.yaml down && docker compose down` (add `-v` to wipe stored data).
@@ -70,8 +71,8 @@ pip install aiokafka numpy pandas
 python data/make_synthetic.py
 python tests/test_e2e_memory.py
 ```
-Runs every service in one process on an in-memory bus. This is what has been tested so far;
-**the Kafka path has not been run yet** (no Docker Hub access where it was built).
+Runs every service in one process on an in-memory bus. The Kafka path runs with
+`bash scripts/demo.sh` (first run on 26/11/2026).
 
 ## The three houses
 

@@ -16,12 +16,12 @@ echo "== 2/4 our services (flex-household, nilm)"
 docker compose -f compose.openaiflex.yaml up -d --build
 sleep 10   # let the consumers join their groups
 
-echo "== 3/4 Lane 1 producer: 28 days, 3 houses -> Measurement.Raw"
+echo "== 3/4 Lane 1 producer: 60 days, 3 houses -> Measurement.Raw"
 docker compose -f compose.openaiflex.yaml run --rm producer
 sleep 5    # let the measurement service drain
 
-echo "== 4/4 day-ahead envelopes for 2026-02-01"
-docker compose -f compose.openaiflex.yaml run --rm tools python tools/request_flex.py 2026-02-01
+echo "== 4/4 day-ahead envelopes for 2026-03-01"
+docker compose -f compose.openaiflex.yaml run --rm tools python tools/request_flex.py 2026-03-01
 
 echo
 echo "== logs (last lines)"

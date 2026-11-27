@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 
 p = argparse.ArgumentParser()
-p.add_argument("--days", type=int, default=28)
+p.add_argument("--days", type=int, default=60)
 p.add_argument("--start", default="2026-01-05")
 p.add_argument("--seed", type=int, default=7)
 a = p.parse_args()
