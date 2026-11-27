@@ -2,7 +2,8 @@
 
 Real OET: Kafka -> TimescaleDB, persists Raw and Cleaned (slide 13).
 Mock:     Measurement.Raw -> clean -> Measurement.Cleaned, stored in SQLite.
-Also answers history queries on Measurement.Query (request/reply). How history is
+Also answers history queries on Measurement.Query (request/reply), and {"stats": true}
+with the number of samples stored so far. How history is
 queried on the real OET is not in the slides - one of the questions for Fraunhofer.
 
 Cleaning (deliberately simple): drop non-numeric / NaN, drop |P| > MAX_KW,
@@ -79,6 +80,9 @@ async def run(bus: Bus, db_path: str = ":memory:", ready: asyncio.Event | None =
                 store.commit()
         elif topic == MEAS_QUERY:
             store.commit()
+            if msg.get("stats"):   # how many raw samples are stored (used to wait for a replay)
+                await bus.reply(msg, {"stored": n})
+                continue
             rows = store.query(msg["mrid"], msg["start"], msg["end"], msg.get("resolution", "PT1H") == "PT1H")
             await bus.reply(msg, {"mrid": msg["mrid"], "samples": rows})
 
