@@ -20,10 +20,10 @@ echo "== 3/4 Lane 1 producer: 60 days, 3 houses -> Measurement.Raw"
 # --build: the producer image is not rebuilt by "up --build" (it has a manual profile)
 docker compose -f compose.openaiflex.yaml run --rm --build producer | tee /tmp/producer.log
 N=$(grep -o 'done, [0-9]*' /tmp/producer.log | grep -o '[0-9]*$')
-docker compose -f compose.openaiflex.yaml run --rm tools python tools/wait_stored.py "$N"
+docker compose -f compose.openaiflex.yaml run --rm --build tools python tools/wait_stored.py "$N"
 
 echo "== 4/4 day-ahead envelopes for 2026-03-01"
-docker compose -f compose.openaiflex.yaml run --rm tools python tools/request_flex.py 2026-03-01
+docker compose -f compose.openaiflex.yaml run --rm --build tools python tools/request_flex.py 2026-03-01
 
 echo
 echo "== logs (last lines)"
